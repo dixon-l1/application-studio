@@ -179,6 +179,10 @@ button.chip{cursor:pointer}
 .job .n{font-family:var(--mono);font-size:12px;color:var(--muted);padding-top:6px}
 .job .top3{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px}
 @media (max-width:760px){.job .top3{grid-template-columns:1fr}}
+.btn.addrow{width:100%;justify-content:center;padding:15px;border-style:dashed;border-radius:10px;color:var(--muted);font-weight:600;transition:border-color .12s ease,color .12s ease,background-color .12s ease}
+.btn.addrow:hover{border-style:solid;border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
+.btn.addrow .plus{font-size:18px;line-height:1;margin-top:-2px}
+@media (prefers-reduced-motion:reduce){.btn.addrow{transition:none}}
 .letter{width:816px;min-height:1056px;margin:0 auto;background:var(--paper);color:var(--paper-ink);box-shadow:var(--shadow);padding:30px 72px 48px;font-family:var(--serif);font-size:15px;line-height:1.4}
 .letter .nm{text-align:center;font-size:32px;font-weight:700;font-variant:small-caps;line-height:1.1}
 .letter .ct{text-align:center;font-size:14px;margin-top:2px;padding-bottom:10px;border-bottom:1.1px solid #111}
@@ -358,7 +362,6 @@ table.trk select,table.trk input[type=date]{width:auto;padding:5px 8px;font-size
       <div class="row">
         <button class="btn primary" id="k-run">Create all resumes with Claude</button>
         <button class="btn ghost" id="k-stop" hidden>Stop</button>
-        <button class="btn" id="k-add">+ Add a job</button>
         <span style="flex:1"></span>
         <button class="btn" id="k-zip" hidden>Download all PDFs (.zip)</button>
         <button class="btn ghost" id="k-clear">Clear finished</button>
@@ -366,6 +369,7 @@ table.trk select,table.trk input[type=date]{width:auto;padding:5px 8px;font-size
       <div id="k-msg" class="note" hidden></div>
     </div>
     <div class="jobs" id="k-jobs"></div>
+    <button class="btn addrow" id="k-add"><span class="plus" aria-hidden="true">+</span> Add another job</button>
   </div>
 </section>
 
@@ -1467,11 +1471,87 @@ function route(){
 window.addEventListener("hashchange", route);
 function renderAll(){ renderTailor(); renderMemory(); navBadge(); renderBank(); renderAnswers(); renderBulk(); renderLetter(); renderTracker(); renderImport(); renderGuide(); renderBrand(); }
 
+/* ---------------- Company and role out of a pasted posting ---------------- */
+// A posting gets pasted into the description box far more often than those two fields get typed,
+// so read them off the posting the moment it lands. Claude does the reading. The local guess is
+// what shows while that call is out, and is all there is in the file-only mode with no Claude.
+const META_SKIP = /^(about|overview|summary|description|responsibilities|requirements|qualifications|benefits|compensation|salary|location|apply|share|save|posted|full.time|part.time|remote|hybrid|on.?site|job (id|description|type)|who you are|what you|the role|the opportunity|our team|why )/i;
+const META_TITLE = /\b(engineer|engineering|developer|manager|management|designer|design|analyst|scientist|architect|researcher|lead|director|head of|vp|president|intern|associate|consultant|specialist|coordinator|strategist|owner|administrator|technician|counsel|accountant|marketer|writer|recruiter|pm|swe|sre|devops|data|product|program|project|operations|finance|sales|support)\b/i;
+function guessJobMeta(jd){
+  const out = {company:"", title:""};
+  const lines = String(jd || "").split(/\r?\n/)
+    .map(s => s.replace(/[\s ]+/g, " ").replace(/^[\-•*|\s]+|[\-•*|\s]+$/g, "").trim())
+    .filter(Boolean).slice(0, 10);
+  const plain = s => s && s.length > 1 && s.length <= 80 && !/[.!?;:]$/.test(s) && (s.match(/\s/g) || []).length < 9 && !META_SKIP.test(s);
+  for (const L of lines) {
+    if (!plain(L)) continue;
+    // "Product Manager at Stripe", "Stripe - Product Manager", "Stripe | Product Manager"
+    const at = /\s+(?:at|@)\s+/i.test(L);
+    const m = at ? L.match(/^(.{2,60}?)\s+(?:at|@)\s+(.{2,60})$/i) : L.match(/^(.{2,60}?)\s*[–—·|\-]\s*(.{2,60})$/);
+    if (!m) continue;
+    const a = m[1].trim(), b = m[2].trim();
+    if (META_TITLE.test(a) && !META_TITLE.test(b)) { out.title = a; out.company = b; break; }
+    if (META_TITLE.test(b) && !META_TITLE.test(a)) { out.company = a; out.title = b; break; }
+  }
+  if (!out.title) { const L = lines.find(x => plain(x) && META_TITLE.test(x) && !/\s+(?:at|@)\s+/i.test(x)); if (L) out.title = L; }
+  if (!out.company) { for (const L of lines) { const m = L.match(/^(?:about|join|welcome to)\s+(?:us\s+at\s+)?([A-Z][\w&.'\- ]{1,40}?)[\s,!:]*$/i); if (m && !META_TITLE.test(m[1])) { out.company = m[1].trim(); break; } } }
+  return out;
+}
+async function aiJobMeta(jd, signal){
+  const r = await askJSON(`Read this job posting and name the hiring company and the role title.
+
+The company is the employer doing the hiring, not a job board, a recruiting agency, a parent brand mentioned in passing, or one of their customers. The title is the role this posting is hiring for, written the way the posting writes it, without a level code, requisition number, department prefix or location. If the posting does not state one of them, return "" for it rather than guessing.
+
+Posting:
+"""${String(jd || "").slice(0, 6000)}"""
+
+Return only JSON: {"company":"","title":""}`, signal);
+  const s = (v, n) => typeof v === "string" ? v.replace(/[\s ]+/g, " ").trim().slice(0, n) : "";
+  return {company:s(r.company, 80), title:s(r.title, 100)};
+}
+const PASTED = 200; // one input event that adds this much text is a paste, not typing
+const metaRuns = {};
+async function fillJobMeta(key, jd, get, set, hint){
+  if (!jd || jd.trim().length < 80) return;
+  const blank = () => { const c = get(); return {company:!String(c.company || "").trim(), title:!String(c.title || "").trim()}; };
+  const n = blank(); if (!n.company && !n.title) return;
+  const g = guessJobMeta(jd), mine = {};
+  if (n.company && g.company) { mine.company = g.company; set("company", g.company); }
+  if (n.title && g.title) { mine.title = g.title; set("title", g.title); }
+  if (!sample) return;
+  if (metaRuns[key]) metaRuns[key].abort();
+  const ac = new AbortController(); metaRuns[key] = ac;
+  if (hint) hint(true);
+  try {
+    const a = await aiJobMeta(jd, ac.signal);
+    if (ac.signal.aborted) return;
+    const c = get();
+    // Claude gets to correct its own guess and fill a blank, and never touches what was typed.
+    ["company", "title"].forEach(f => { const cur = String(c[f] || "").trim(); if (a[f] && (!cur || cur === mine[f])) set(f, a[f]); });
+  } catch (e) {
+    // Both fields are optional and the match fills them in later anyway, so say nothing here.
+  } finally {
+    if (metaRuns[key] === ac) { delete metaRuns[key]; if (hint) hint(false); }
+  }
+}
+const T_PH = {"t-company":"e.g. Stripe", "t-title":"e.g. Product Manager, Billing"};
+const tMetaHint = on => { Object.keys(T_PH).forEach(id => { const el = $(id); if (el && !el.value) el.placeholder = on ? "Reading the posting…" : T_PH[id]; }); };
+const kMetaHint = id => on => {
+  const card = $("k-jobs").querySelector('.job[data-id="' + id + '"]'); if (!card) return;
+  ["company", "title"].forEach(f => { const el = card.querySelector('input[data-f="' + f + '"]'); if (el && !el.value) el.placeholder = on ? "Reading the posting…" : "Filled in from the description"; });
+};
 let jdTimer = null;
 $("t-company").addEventListener("input", e => { work.company = e.target.value; saveWorkLocal(); });
 $("t-title").addEventListener("input", e => { work.title = e.target.value; saveWorkLocal(); });
 $("t-link").addEventListener("input", e => { work.link = e.target.value.trim(); saveWorkLocal(); });
-$("t-jd").addEventListener("input", e => { work.jd = e.target.value; saveWorkLocal(); clearTimeout(jdTimer); jdTimer = setTimeout(renderTailor, 600); });
+$("t-jd").addEventListener("input", e => {
+  const was = work.jd.length; work.jd = e.target.value; saveWorkLocal();
+  clearTimeout(jdTimer); jdTimer = setTimeout(renderTailor, 600);
+  if (work.jd.length - was >= PASTED) fillJobMeta("tailor", work.jd,
+    () => ({company:work.company, title:work.title}),
+    (f, v) => { work[f] = v; const el = $(f === "company" ? "t-company" : "t-title"); if (el) el.value = v; saveWorkLocal(); },
+    tMetaHint);
+});
 $("t-gaps").addEventListener("change", e => { work.allowGaps = e.target.checked; saveWorkLocal(); });
 $("t-field").addEventListener("change", e => { work.field = e.target.value; saveWorkLocal(); renderTailor(); });
 $("t-sum").addEventListener("change", e => { work.summary = e.target.checked; saveWorkLocal(); if (work.summary && !work.positioning) showMsg("t-msg", "Run Match with Claude to get a positioning line for the summary.", false); renderPaper(); renderFit(); });
@@ -1628,7 +1708,7 @@ function renderBulk(){
       '<div class="row">' + (r ? '<button class="btn sm" data-act="open" data-id="' + j.id + '">Open in Single resume</button>' + (downloads ? '<button class="btn sm" data-act="pdf" data-id="' + j.id + '">Resume PDF</button>' : "") : "") + (j.letterId && letters.some(x => x.id === j.letterId) ? '<button class="btn sm" data-act="openletter" data-id="' + j.id + '">Cover letter</button>' : "") + '<button class="btn sm ghost" data-act="rmjob" data-id="' + j.id + '"' + dis + ' aria-label="Remove job ' + (i + 1) + '">Remove</button></div></div>' +
       (j.err ? '<div class="note warn">' + esc(j.err) + "</div>" : "") +
       (j.quick && j.status === "done" ? '<div class="note warn">Quick match, not Claude: Claude was unavailable when this one ran. Edit the description and run again to have Claude write it.</div>' : "") +
-      '<div class="top3"><label class="f">Link<input type="text" data-f="link" data-id="' + j.id + '" value="' + esc(j.link) + '" placeholder="https://"' + dis + '></label><label class="f">Company<input type="text" data-f="company" data-id="' + j.id + '" value="' + esc(j.company) + '" placeholder="Filled in by Claude if blank"' + dis + '></label><label class="f">Role<input type="text" data-f="title" data-id="' + j.id + '" value="' + esc(j.title) + '" placeholder="Filled in by Claude if blank"' + dis + '></label></div>' +
+      '<div class="top3"><label class="f">Link<input type="text" data-f="link" data-id="' + j.id + '" value="' + esc(j.link) + '" placeholder="https://"' + dis + '></label><label class="f">Company<input type="text" data-f="company" data-id="' + j.id + '" value="' + esc(j.company) + '" placeholder="Filled in from the description"' + dis + '></label><label class="f">Role<input type="text" data-f="title" data-id="' + j.id + '" value="' + esc(j.title) + '" placeholder="Filled in from the description"' + dis + '></label></div>' +
       '<label class="f">Job description<textarea rows="4" data-f="jd" data-id="' + j.id + '" placeholder="Paste the job description."' + dis + '>' + esc(j.jd) + '</textarea></label>' +
       (r && r.gaps && r.gaps.length ? '<div class="small muted">Not covered: ' + esc(r.gaps.join("; ")) + "</div>" : "") +
       "</div></div>";
@@ -1636,7 +1716,12 @@ function renderBulk(){
 }
 $("k-jobs").addEventListener("input", e => {
   const t = e.target; if (!t.dataset.f) return; const j = bulk.find(x => x.id === t.dataset.id); if (!j) return;
+  const was = String(j[t.dataset.f] || "").length;
   j[t.dataset.f] = t.dataset.f === "jd" ? t.value : t.value.trim();
+  if (t.dataset.f === "jd" && j.jd.length - was >= PASTED) fillJobMeta(j.id, j.jd,
+    () => ({company:j.company, title:j.title}),
+    (f, v) => { j[f] = v; const card = $("k-jobs").querySelector('.job[data-id="' + j.id + '"]'); const el = card && card.querySelector('input[data-f="' + f + '"]'); if (el) el.value = v; saveBulk(); },
+    kMetaHint(j.id));
   if (j.status === "error") { j.status = "idle"; j.err = ""; const card = t.closest(".job"); const chip = card && card.querySelector(".st"); if (chip) { chip.className = "st idle"; chip.textContent = ST.idle; } const w = card && card.querySelector(".note.warn"); if (w) w.remove(); }
   if (j.status === "done" && (t.dataset.f === "jd")) { j.status = "idle"; const card = t.closest(".job"); const chip = card && card.querySelector(".st"); if (chip) { chip.className = "st idle"; chip.textContent = "Edited \u00b7 create again to update"; } }
   saveBulk();

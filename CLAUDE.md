@@ -35,6 +35,7 @@ The repo is public. Never commit a real person's resume content, phone, email, a
   3. Line-art animation of two Romans carrying benches, statues, vases and plants into an atrium while three Claude calls run: parse the resume, build the bank, and learn the writing style.
   4. The app opens.
 - **Profile and data modal** (`#pf`): edit education, sections and fields; backup, restore, start over.
+- **Pasted postings fill the company and role.** An `input` event on a job description that adds `PASTED` characters or more is treated as a paste, and `fillJobMeta` fills the two fields: `guessJobMeta` is the instant local read of the first ten lines, then `aiJobMeta` asks Claude. It writes a field only when that field is blank or still holds the local guess, so a typed value always wins; it is keyed per job so two bulk boxes do not cancel each other; and a failure is swallowed, because the match fills these in later anyway. The Single resume tab and every bulk card share the one function.
 - **Bulk runs use Claude for every job**, falling back to `computeQuick` only when the capability is missing or refused; a job that fell back sets `j.quick` and says so on its card. The run button's label follows the same fact, so it never promises Claude when Claude is not there.
 - **Bullet rules everywhere:** never invent numbers, put a missing number in a `[bracket placeholder]` with a fallback version of the bullet, no em dashes, one skill per bullet.
 
