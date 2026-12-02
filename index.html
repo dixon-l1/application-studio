@@ -177,8 +177,8 @@ button.chip{cursor:pointer}
 .jobs{display:flex;flex-direction:column;gap:12px}
 .job{display:grid;grid-template-columns:28px 1fr;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
 .job .n{font-family:var(--mono);font-size:12px;color:var(--muted);padding-top:6px}
-.job .top3{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px}
-@media (max-width:760px){.job .top3{grid-template-columns:1fr}}
+.job .jobtop{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:760px){.job .jobtop{grid-template-columns:1fr}}
 .btn.addrow{width:100%;justify-content:center;padding:15px;border-style:dashed;border-radius:10px;color:var(--muted);font-weight:600;transition:border-color .12s ease,color .12s ease,background-color .12s ease}
 .btn.addrow:hover{border-style:solid;border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
 .btn.addrow .plus{font-size:18px;line-height:1;margin-top:-2px}
@@ -317,9 +317,8 @@ table.trk select,table.trk input[type=date]{width:auto;padding:5px 8px;font-size
           <label class="f" style="flex:1">Company<input type="text" id="t-company" placeholder="e.g. Stripe"></label>
           <label class="f" style="flex:1">Role<input type="text" id="t-title" placeholder="e.g. Product Manager, Billing"></label>
         </div>
-        <label class="f">Job link (optional, kept with the saved version)<input type="text" id="t-link" placeholder="https://"></label>
         <label class="f">Job description<textarea id="t-jd" rows="9" placeholder="Paste the full job description here."></textarea></label>
-        <div class="small muted">This page can't open other websites, so paste the job description itself. The link is kept with the saved version and your tracker.</div>
+        <div class="small muted">This page can't open other websites, so paste the job description itself rather than a link to it.</div>
         <label class="f">Write this resume as<select id="t-field"></select></label>
         <label class="row small"><input type="checkbox" id="t-gaps"> Allow bullets that still need a number</label>
         <div class="row">
@@ -1072,7 +1071,7 @@ function measure(){
 /* ---------------- Render: tailor ---------------- */
 function renderTailor(){
   const sv = (id, v) => { const el = $(id); if (el.value !== v) el.value = v; };
-  sv("t-company", work.company); sv("t-title", work.title); sv("t-jd", work.jd); sv("t-link", work.link || "");
+  sv("t-company", work.company); sv("t-title", work.title); sv("t-jd", work.jd);
   $("t-gaps").checked = work.allowGaps; $("t-sum").checked = work.summary;
   { const use = useFields().filter(f => FIELD_SPECS[f]); const det = detectField(work.jd);
     $("t-field").innerHTML = '<option value="">Auto' + (use.length > 1 ? " \u2014 " + esc(fieldLabel(det)) : "") + "</option>" +
@@ -1584,7 +1583,6 @@ const kMetaHint = id => on => {
 let jdTimer = null;
 $("t-company").addEventListener("input", e => { work.company = e.target.value; saveWorkLocal(); });
 $("t-title").addEventListener("input", e => { work.title = e.target.value; saveWorkLocal(); });
-$("t-link").addEventListener("input", e => { work.link = e.target.value.trim(); saveWorkLocal(); });
 $("t-jd").addEventListener("input", e => {
   const was = work.jd.length; work.jd = e.target.value; saveWorkLocal();
   clearTimeout(jdTimer); jdTimer = setTimeout(renderTailor, 600);
@@ -1749,7 +1747,7 @@ function renderBulk(){
       '<div class="row">' + (r ? '<button class="btn sm" data-act="open" data-id="' + j.id + '">Open in Single resume</button>' + (downloads ? '<button class="btn sm" data-act="pdf" data-id="' + j.id + '">Resume PDF</button>' : "") : "") + (j.letterId && letters.some(x => x.id === j.letterId) ? '<button class="btn sm" data-act="openletter" data-id="' + j.id + '">Cover letter</button>' : "") + '<button class="btn sm ghost" data-act="rmjob" data-id="' + j.id + '"' + dis + ' aria-label="Remove job ' + (i + 1) + '">Remove</button></div></div>' +
       (j.err ? '<div class="note warn">' + esc(j.err) + "</div>" : "") +
       (j.quick && j.status === "done" ? '<div class="note warn">Quick match, not Claude: Claude was unavailable when this one ran. Edit the description and run again to have Claude write it.</div>' : "") +
-      '<div class="top3"><label class="f">Link<input type="text" data-f="link" data-id="' + j.id + '" value="' + esc(j.link) + '" placeholder="https://"' + dis + '></label><label class="f">Company<input type="text" data-f="company" data-id="' + j.id + '" value="' + esc(j.company) + '" placeholder="Filled in from the description"' + dis + '></label><label class="f">Role<input type="text" data-f="title" data-id="' + j.id + '" value="' + esc(j.title) + '" placeholder="Filled in from the description"' + dis + '></label></div>' +
+      '<div class="jobtop"><label class="f">Company<input type="text" data-f="company" data-id="' + j.id + '" value="' + esc(j.company) + '" placeholder="Filled in from the description"' + dis + '></label><label class="f">Role<input type="text" data-f="title" data-id="' + j.id + '" value="' + esc(j.title) + '" placeholder="Filled in from the description"' + dis + '></label></div>' +
       '<label class="f">Job description<textarea rows="4" data-f="jd" data-id="' + j.id + '" placeholder="Paste the job description."' + dis + '>' + esc(j.jd) + '</textarea></label>' +
       (r && r.gaps && r.gaps.length ? '<div class="small muted">Not covered: ' + esc(r.gaps.join("; ")) + "</div>" : "") +
       "</div></div>";

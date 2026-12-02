@@ -15,7 +15,7 @@ The repo is public. Never commit a real person's resume content, phone, email, a
 - Each person who opens the shared artifact runs on their own Claude plan.
 - Viewers with view-only access can't write `db`, so the app falls back to `localStorage` (keys prefixed `as1.`). There's also a JSON backup and restore under Profile & data.
 - Opened as a plain file, Claude features are unavailable. Quick match, PDFs, the tracker and manual setup still work.
-- Libraries load from cdnjs: jsPDF 2.5.1, JSZip 3.10.1, mammoth 1.6.0 and pdf.js 3.11.174 (its worker is loaded via a script tag). The page can't reach other hosts, so job links can't be fetched. Users paste the job description.
+- Libraries load from cdnjs: jsPDF 2.5.1, JSZip 3.10.1, mammoth 1.6.0 and pdf.js 3.11.174 (its worker is loaded via a script tag). The page can't reach other hosts and `sample` can't browse, so a job posting's URL can never be fetched. Users paste the job description, and `fillJobMeta` reads the company and role off that paste. **Single resume and Bulk resumes therefore have no job link input** - that was tried and removed, so do not add one back. `link` stays in the data model for versions, letters and tracker entries that already carry one, and the Tracker's own add form still takes one by hand.
 
 ## Structure inside index.html
 - **Data layer:** `PROFILE`, `ROLES`, `FIELDS`, `SETTINGS`, `STORIES` and `FIELD_SPECS`.
