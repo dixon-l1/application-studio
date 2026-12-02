@@ -362,6 +362,7 @@ table.trk select,table.trk input[type=date]{width:auto;padding:5px 8px;font-size
       <div class="row">
         <button class="btn primary" id="k-run">Create all resumes with Claude</button>
         <button class="btn ghost" id="k-stop" hidden>Stop</button>
+        <button class="btn" id="k-add-top">+ Add a job</button>
         <span style="flex:1"></span>
         <button class="btn" id="k-zip" hidden>Download all PDFs (.zip)</button>
         <button class="btn ghost" id="k-clear">Clear finished</button>
@@ -1698,7 +1699,7 @@ function renderBulk(){
   const done = bulk.filter(j => j.status === "done" && resumes.some(r => r.id === j.resumeId));
   $("k-zip").hidden = !(done.length && downloads && window.JSZip);
   $("k-run").textContent = sample ? "Create all resumes with Claude" : "Create all resumes (quick match)";
-  $("k-run").disabled = bulkRunning; $("k-stop").hidden = !bulkRunning; $("k-add").disabled = bulkRunning;
+  $("k-run").disabled = bulkRunning; $("k-stop").hidden = !bulkRunning; $("k-add").disabled = bulkRunning; $("k-add-top").disabled = bulkRunning;
   $("k-gaps").checked = bulkAllowGaps; $("k-letters").checked = bulkLetters; $("k-letters").disabled = !sample; $("k-letters").parentElement.title = sample ? "" : "Cover letters need Claude";
   $("k-jobs").innerHTML = bulk.map((j, i) => {
     const r = j.resumeId ? resumes.find(x => x.id === j.resumeId) : null;
@@ -1733,7 +1734,19 @@ $("k-jobs").addEventListener("click", async e => {
   if (b.dataset.act === "openletter") { const L = letters.find(x => x.id === j.letterId); if (L) { openLetter(L); location.hash = "#letter"; } }
   if (b.dataset.act === "pdf") { const r = resumes.find(x => x.id === j.resumeId); if (!r || !downloads) return; try { await downloads.save({filename:pdfName(r), data:buildPDF(r).output("blob")}); } catch (err) { if (err && err.code !== "declined") flash(b, "Didn't work"); } }
 });
-$("k-add").addEventListener("click", () => { bulk.push(newJob()); saveBulk(); renderBulk(); const ins = $("k-jobs").querySelectorAll("input[data-f=link]"); if (ins.length) ins[ins.length - 1].focus(); });
+// Adding a job grows the list the bottom button sits under, which would slide that button out
+// from beneath the pointer. Hold its place on screen instead, so a second job is another click
+// in the same spot. Focus stays on the button pressed for the same reason, for the keyboard.
+function addJob(e){
+  const btn = e && e.currentTarget, top = btn && btn.getBoundingClientRect().top;
+  bulk.push(newJob()); saveBulk(); renderBulk();
+  if (!btn) return;
+  const moved = btn.getBoundingClientRect().top - top;
+  if (moved) window.scrollBy(0, moved);
+  try { btn.focus({preventScroll:true}); } catch (err) { btn.focus(); }
+}
+$("k-add").addEventListener("click", addJob);
+$("k-add-top").addEventListener("click", addJob);
 $("k-gaps").addEventListener("change", e => { bulkAllowGaps = e.target.checked; });
 $("k-letters").addEventListener("change", e => { bulkLetters = e.target.checked; });
 $("k-clear").addEventListener("click", () => { bulk = bulk.filter(j => j.status !== "done"); if (!bulk.length) bulk.push(newJob()); saveBulk(); renderBulk(); });
