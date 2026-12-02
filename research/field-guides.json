@@ -2733,6 +2733,291 @@
    ],
    "prompt_rules": "Data analytics bullets. Formula: [analysis you ran] across [data and scale] showed [finding], leading to [decision or change], which [result]. Lead with the decision or the moved number, never with the tool. Metrics that count: decisions changed, spend or headcount reallocated, revenue or cost influenced (state attribution honestly), conversion or retention moved, forecast accuracy or MAPE, experiment lift with confidence, rows or events analyzed, sources joined, dashboard weekly viewers, ad hoc requests removed, query or refresh runtime, warehouse cost, data issues caught before release. Name the data's scale or messiness where real. Tools go at the end (using X and Y), at most 3, and only ones the candidate used. A dashboard, report or model is not an achievement on its own: say who used it and what changed. Treat a kill or a null result as a legitimate outcome. Never claim significance without a test, or a percentage without a baseline. State the candidate's share honestly; do not turn supported into led. Past tense for past work; present tense only for ongoing current-role work. One sentence, 1 to 2 lines, under 230 characters, no first-person pronouns. Never invent numbers; if a number is missing write a [bracketed placeholder] such as [N rows] or [X% accuracy]. Banned: responsible for, assisted with, various, actionable insights, data-driven, deep dive, leveraged, robust, seamless, large datasets with no size, number of dashboards as the only result. No em dashes.",
    "expert": "a lead data engineer at Meta"
+  },
+  "other": {
+   "label": "Other",
+   "short_label": "Other",
+   "expert": null,
+   "reviewer": "your own editor",
+   "note": "Not a researched vertical. This is the deliberate fallback for roles outside the four guides: it carries no industry expert and no industry vocabulary, and its whole job is to keep the candidate's own wording instead of translating their work into someone else's idiom.",
+   "headline": "There is no single reviewer for every role outside these four fields, so this one is written in your own words. Reviewers for your field read your resume, and your resume should sound like the work you actually do.",
+   "summary_formula": "[What you are, in the words your own field uses] with [N years] in [your domain] who [the pattern your work keeps showing]; [one proof point with a number or placeholder]. Use the title your industry uses, not a nearby one that sounds more familiar.",
+   "bullet_formulas": [
+    {
+     "name": "Outcome by Decision",
+     "template": "[Result, baseline to outcome, timeframe] by [what you decided or did] and [how it was carried out].",
+     "when": "Default wherever something measurable changed."
+    },
+    {
+     "name": "Scope and Responsibility",
+     "template": "[Ran, built or owned] [the thing, with its real size] across [who or what it covered], [result or standard held].",
+     "when": "Work whose proof is scale or duration rather than a moved metric."
+    },
+    {
+     "name": "Problem to Fix",
+     "template": "[Problem, with its cost] led to [what you changed], which [result].",
+     "when": "Fixes, turnarounds and process work."
+    }
+   ],
+   "skills": [
+    {
+     "name": "Project and Program Delivery",
+     "definition": "Taking a piece of work from commitment to finished, on a schedule other people depend on.",
+     "metrics": [
+      "projects delivered",
+      "on-time rate",
+      "schedule or scope recovered",
+      "size of the effort"
+     ],
+     "keywords": [
+      "project",
+      "program",
+      "delivery",
+      "deadline",
+      "milestone",
+      "scope",
+      "timeline",
+      "rollout",
+      "implementation"
+     ]
+    },
+    {
+     "name": "Process Improvement",
+     "definition": "Changing how work gets done so it costs less time, money or error than before.",
+     "metrics": [
+      "time saved per cycle",
+      "cost reduced",
+      "error or rework rate",
+      "throughput"
+     ],
+     "keywords": [
+      "process improvement",
+      "efficiency",
+      "streamline",
+      "workflow",
+      "standardize",
+      "lean",
+      "turnaround time",
+      "bottleneck"
+     ]
+    },
+    {
+     "name": "Team Leadership and Mentoring",
+     "definition": "Being accountable for other people's work and for them getting better at it.",
+     "metrics": [
+      "people led",
+      "retention",
+      "promotions or certifications",
+      "ramp time"
+     ],
+     "keywords": [
+      "led a team",
+      "supervised",
+      "managed staff",
+      "mentored",
+      "coaching",
+      "direct reports",
+      "shift lead",
+      "team lead"
+     ]
+    },
+    {
+     "name": "Stakeholder and Client Communication",
+     "definition": "Keeping the people who depend on the work informed, aligned and willing to decide.",
+     "metrics": [
+      "accounts or stakeholders held",
+      "satisfaction or renewal",
+      "escalations avoided",
+      "decisions moved"
+     ],
+     "keywords": [
+      "stakeholder",
+      "client",
+      "account management",
+      "presented",
+      "briefed",
+      "liaison",
+      "negotiated",
+      "escalation"
+     ]
+    },
+    {
+     "name": "Budget and Resource Management",
+     "definition": "Owning money, headcount, inventory or equipment and what they are spent on.",
+     "metrics": [
+      "budget owned",
+      "spend reduced",
+      "variance to budget",
+      "utilization"
+     ],
+     "keywords": [
+      "budget",
+      "forecast",
+      "cost control",
+      "procurement",
+      "p&l",
+      "resource planning",
+      "inventory",
+      "allocation"
+     ]
+    },
+    {
+     "name": "Data and Reporting",
+     "definition": "Turning what happened into a number someone can act on.",
+     "metrics": [
+      "reports owned",
+      "reporting time cut",
+      "accuracy",
+      "decisions informed"
+     ],
+     "keywords": [
+      "reporting",
+      "dashboard",
+      "metrics",
+      "tracking",
+      "spreadsheet",
+      "analysis",
+      "audit trail",
+      "kpi"
+     ]
+    },
+    {
+     "name": "Training and Documentation",
+     "definition": "Making the work repeatable by someone who was not there when it was figured out.",
+     "metrics": [
+      "people trained",
+      "ramp time",
+      "procedures written",
+      "error rate after"
+     ],
+     "keywords": [
+      "training",
+      "onboarding",
+      "documentation",
+      "sop",
+      "standard operating procedure",
+      "curriculum",
+      "knowledge base",
+      "job aid"
+     ]
+    },
+    {
+     "name": "Quality and Compliance",
+     "definition": "Holding work to a standard that is written down and checked by someone else.",
+     "metrics": [
+      "audit or inspection results",
+      "defect or incident rate",
+      "findings closed",
+      "certification held"
+     ],
+     "keywords": [
+      "quality",
+      "compliance",
+      "audit",
+      "inspection",
+      "regulation",
+      "safety",
+      "accreditation",
+      "standards",
+      "qa"
+     ]
+    },
+    {
+     "name": "Customer and Service Outcomes",
+     "definition": "Work whose result is measured on the person receiving it.",
+     "metrics": [
+      "volume served",
+      "satisfaction or NPS",
+      "resolution time",
+      "repeat or retention rate"
+     ],
+     "keywords": [
+      "customer service",
+      "patient",
+      "client outcomes",
+      "satisfaction",
+      "resolution",
+      "case load",
+      "service delivery",
+      "support"
+     ]
+    },
+    {
+     "name": "Vendor and Partner Management",
+     "definition": "Getting what was agreed from an organization you do not control.",
+     "metrics": [
+      "contracts or vendors managed",
+      "cost negotiated down",
+      "SLA performance",
+      "contract value"
+     ],
+     "keywords": [
+      "vendor",
+      "supplier",
+      "contract",
+      "partner",
+      "sourcing",
+      "rfp",
+      "sla",
+      "third party"
+     ]
+    },
+    {
+     "name": "Hiring and Onboarding",
+     "definition": "Bringing people in and getting them productive.",
+     "metrics": [
+      "hires made",
+      "time to fill",
+      "time to productivity",
+      "first-year retention"
+     ],
+     "keywords": [
+      "hiring",
+      "recruiting",
+      "interviewing",
+      "onboarding",
+      "staffing",
+      "scheduling",
+      "workforce"
+     ]
+    },
+    {
+     "name": "Research and Analysis",
+     "definition": "Finding out something the organization did not know and that changed what it did.",
+     "metrics": [
+      "studies or reviews completed",
+      "recommendations adopted",
+      "cost or risk avoided",
+      "sample or volume examined"
+     ],
+     "keywords": [
+      "research",
+      "analysis",
+      "investigation",
+      "evaluation",
+      "literature review",
+      "findings",
+      "recommendation",
+      "assessment"
+     ]
+    }
+   ],
+   "metrics": [
+    "money moved, saved or managed",
+    "time: cycle time, turnaround, hours returned",
+    "volume: cases, clients, units, sites, shifts",
+    "people: led, trained, served",
+    "error, defect, incident or complaint rate",
+    "satisfaction, retention or renewal"
+   ],
+   "avoid": [
+    "translating the work into product, engineering, operations or analytics vocabulary the candidate never uses",
+    "a title the industry does not use because it sounds more familiar",
+    "duty lists copied from the job description",
+    "adjectives standing in for a measurement"
+   ],
+   "questions": [],
+   "prompt_rules": "Any role outside the four guided fields. There is no industry template here, and inventing one is the failure mode: the voice is the candidate's own. Read their existing bullets and keep their register, their sentence shapes and their vocabulary, including their word for the people they serve and their word for the thing they produce. Do not translate their work into product, engineering, operations or analytics language, and never reach for a term their own resume does not use. Formula: [result, baseline to outcome, timeframe] by [what the candidate decided or did] and [how]. Lead with the result where there is one, otherwise with the decision or the scope. Metrics that count are whatever this person's own work is measured by: money, time, volume, people, error rates, satisfaction, retention, throughput, turnaround. Add scope where it is real. Past tense for past work; present tense only for ongoing current-role work. One sentence, 1 to 2 lines, under 230 characters, no first-person pronouns. Never invent numbers; a number you were not given stays a [bracketed placeholder]. Banned: responsible for, worked on, worked with, helped, assisted, participated in, successfully, various, leveraged."
   }
  },
  "sources": [
