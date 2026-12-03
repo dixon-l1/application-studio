@@ -716,7 +716,7 @@ let checkedQ = new Set();
 let jsPDFLib = null;
 
 function freshWork(){
-  return {company:"", title:"", link:"", jd:"", field:"", allowGaps:false, summary:false, picks:{}, overrides:{}, suggestions:{}, rejected:[], positioning:"", keywords:[], covered:[], gaps:[], rationale:{}, by:null};
+  return {company:"", title:"", link:"", jd:"", auto:{}, field:"", allowGaps:false, summary:false, picks:{}, overrides:{}, suggestions:{}, rejected:[], positioning:"", keywords:[], covered:[], gaps:[], rationale:{}, by:null};
 }
 const byId = id => bank.find(b => b.id === id);
 const hasGap = t => /\[[^\]]*\]/.test(t || "");
@@ -986,8 +986,8 @@ async function aiMatch(){
   showMsg("t-msg", "Claude is reading the job description and choosing bullets…", false, true);
   try {
     const res = await runAIMatch({company:work.company, title:work.title, jd, field:work.field, allowGaps:work.allowGaps, rejected:work.rejected || []}, tAbort.signal);
-    if (!work.company && res.company) work.company = res.company;
-    if (!work.title && res.title) work.title = res.title;
+    if (!work.company && res.company) { work.company = res.company; setMeta(work, "company", true); }
+    if (!work.title && res.title) { work.title = res.title; setMeta(work, "title", true); }
     const {company, title, ...rest} = res; Object.assign(work, rest);
     const tv = commitTailorVersion();
     recordJob(work);
@@ -1549,15 +1549,31 @@ Return only JSON: {"company":"","title":""}`, signal);
   const s = (v, n) => typeof v === "string" ? v.replace(/[\s ]+/g, " ").trim().slice(0, n) : "";
   return {company:s(r.company, 80), title:s(r.title, 100)};
 }
-const PASTED = 200; // one input event that adds this much text is a paste, not typing
+const PASTED = 200; // one input event that puts this much new text in the box is a paste, not typing
+// How much text this one event introduced: what sits between the common head and tail of the old
+// and new values. Typing moves it by a character; a paste drops in a block. Growth alone is not
+// the test, because a posting pasted over a posting of much the same length barely grows the box.
+function inserted(prev, now){
+  const a = String(prev || ""), b = String(now || ""), m = Math.min(a.length, b.length);
+  let h = 0; while (h < m && a.charCodeAt(h) === b.charCodeAt(h)) h++;
+  let t = 0; while (t < m - h && a.charCodeAt(a.length - 1 - t) === b.charCodeAt(b.length - 1 - t)) t++;
+  return b.length - h - t;
+}
+// Which of company and role were filled in from the posting rather than typed by hand. A field
+// this filled in belongs to whichever posting was in the box at the time, so the next posting
+// pasted over it may replace it; a field the person typed is theirs and is never overwritten.
+// Work saved before this map existed carries none, and both count as filled in, so the first
+// posting pasted after an update still replaces the answer left over from the job before it.
+const metaAuto = o => Object.assign({company:true, title:true}, o && o.auto);
+const setMeta = (o, f, auto) => { o.auto = Object.assign(metaAuto(o), {[f]:auto}); };
 const metaRuns = {};
 async function fillJobMeta(key, jd, get, set, hint){
   if (!jd || jd.trim().length < 80) return;
-  const blank = () => { const c = get(); return {company:!String(c.company || "").trim(), title:!String(c.title || "").trim()}; };
-  const n = blank(); if (!n.company && !n.title) return;
+  const F = ["company", "title"], had = get(), was = metaAuto(had), open = {};
+  F.forEach(f => { open[f] = !String(had[f] || "").trim() || was[f]; });
+  if (!open.company && !open.title) return;
   const g = guessJobMeta(jd), mine = {};
-  if (n.company && g.company) { mine.company = g.company; set("company", g.company); }
-  if (n.title && g.title) { mine.title = g.title; set("title", g.title); }
+  F.forEach(f => { if (open[f] && g[f]) { mine[f] = g[f]; set(f, g[f]); } });
   if (!sample) return;
   if (metaRuns[key]) metaRuns[key].abort();
   const ac = new AbortController(); metaRuns[key] = ac;
@@ -1566,8 +1582,13 @@ async function fillJobMeta(key, jd, get, set, hint){
     const a = await aiJobMeta(jd, ac.signal);
     if (ac.signal.aborted) return;
     const c = get();
-    // Claude gets to correct its own guess and fill a blank, and never touches what was typed.
-    ["company", "title"].forEach(f => { const cur = String(c[f] || "").trim(); if (a[f] && (!cur || cur === mine[f])) set(f, a[f]); });
+    // Claude gets to correct its own guess, fill a blank and replace the last posting's answer. It
+    // never touches what was typed, including what was typed while it was reading.
+    F.forEach(f => {
+      if (!open[f] || !a[f]) return;
+      const cur = String(c[f] || "").trim();
+      if (!cur || cur === mine[f] || cur === String(had[f] || "").trim()) set(f, a[f]);
+    });
   } catch (e) {
     // Both fields are optional and the match fills them in later anyway, so say nothing here.
   } finally {
@@ -1581,14 +1602,14 @@ const kMetaHint = id => on => {
   ["company", "title"].forEach(f => { const el = card.querySelector('input[data-f="' + f + '"]'); if (el && !el.value) el.placeholder = on ? "Reading the posting…" : "Filled in from the description"; });
 };
 let jdTimer = null;
-$("t-company").addEventListener("input", e => { work.company = e.target.value; saveWorkLocal(); });
-$("t-title").addEventListener("input", e => { work.title = e.target.value; saveWorkLocal(); });
+$("t-company").addEventListener("input", e => { work.company = e.target.value; setMeta(work, "company", false); saveWorkLocal(); });
+$("t-title").addEventListener("input", e => { work.title = e.target.value; setMeta(work, "title", false); saveWorkLocal(); });
 $("t-jd").addEventListener("input", e => {
-  const was = work.jd.length; work.jd = e.target.value; saveWorkLocal();
+  const was = work.jd; work.jd = e.target.value; saveWorkLocal();
   clearTimeout(jdTimer); jdTimer = setTimeout(renderTailor, 600);
-  if (work.jd.length - was >= PASTED) fillJobMeta("tailor", work.jd,
-    () => ({company:work.company, title:work.title}),
-    (f, v) => { work[f] = v; const el = $(f === "company" ? "t-company" : "t-title"); if (el) el.value = v; saveWorkLocal(); },
+  if (inserted(was, work.jd) >= PASTED) fillJobMeta("tailor", work.jd,
+    () => ({company:work.company, title:work.title, auto:work.auto}),
+    (f, v) => { work[f] = v; setMeta(work, f, true); const el = $(f === "company" ? "t-company" : "t-title"); if (el) el.value = v; saveWorkLocal(); },
     tMetaHint);
 });
 $("t-gaps").addEventListener("change", e => { work.allowGaps = e.target.checked; saveWorkLocal(); });
@@ -1599,7 +1620,7 @@ $("t-ai").addEventListener("click", aiMatch);
 $("t-cancel").addEventListener("click", () => tAbort && tAbort.abort());
 $("t-copy").addEventListener("click", e => copyText(resumeText(), e.currentTarget));
 $("t-pdf").addEventListener("click", e => downloadPDF(e.currentTarget));
-$("t-reset").addEventListener("click", () => { const keep = {company:work.company, title:work.title, jd:work.jd, link:work.link}; work = Object.assign(freshWork(), keep); saveWorkLocal(); showMsg("t-msg", "", false); renderTailor(); });
+$("t-reset").addEventListener("click", () => { const keep = {company:work.company, title:work.title, jd:work.jd, link:work.link, auto:metaAuto(work)}; work = Object.assign(freshWork(), keep); saveWorkLocal(); showMsg("t-msg", "", false); renderTailor(); });
 $("t-save").addEventListener("click", e => {
   const v = commitTailorVersion(); if (!v) saveVersion(versionFrom(work)); flash(e.currentTarget, v ? "Saved" : "Saved (add a company to track it)");
 });
@@ -1728,7 +1749,7 @@ $("a-drafts").addEventListener("click", e => {
 /* ---------------- Bulk ---------------- */
 function buildPDF(w){ const J = window.jspdf.jsPDF; const d = new J({unit:"pt", format:"letter"}); d.setProperties({title: PROFILE.name + " - Resume", author: PROFILE.name}); layoutPDF(d, resumeModel(w)); return d; }
 const pdfName = w => PROFILE.name + " Resume" + (w.company ? " - " + w.company.replace(/[\\\/:*?"<>|]/g, "") : "") + (w.title ? " - " + w.title.replace(/[\\\/:*?"<>|]/g, "").slice(0, 60) : "") + ".pdf";
-const newJob = () => ({id:"j" + Date.now() + Math.random().toString(36).slice(2, 6), link:"", company:"", title:"", jd:"", status:"idle", err:"", quick:false, resumeId:null, letterId:null});
+const newJob = () => ({id:"j" + Date.now() + Math.random().toString(36).slice(2, 6), link:"", company:"", title:"", jd:"", auto:{}, status:"idle", err:"", quick:false, resumeId:null, letterId:null});
 let bulk = (() => { try { const b = JSON.parse(localStorage.getItem("as1.bulk") || "null"); if (Array.isArray(b) && b.length) return b.map(j => j.status === "working" ? Object.assign(j, {status:"idle"}) : j); } catch (e) {} return [newJob(), newJob(), newJob(), newJob(), newJob()]; })();
 let bulkLetters = false, bulkAllowGaps = false, bulkRunning = false, bulkAbort = null;
 function saveBulk(){ try { localStorage.setItem("as1.bulk", JSON.stringify(bulk)); } catch (e) {} }
@@ -1755,11 +1776,12 @@ function renderBulk(){
 }
 $("k-jobs").addEventListener("input", e => {
   const t = e.target; if (!t.dataset.f) return; const j = bulk.find(x => x.id === t.dataset.id); if (!j) return;
-  const was = String(j[t.dataset.f] || "").length;
+  const was = String(j[t.dataset.f] || "");
+  if (t.dataset.f === "company" || t.dataset.f === "title") setMeta(j, t.dataset.f, false);
   j[t.dataset.f] = t.dataset.f === "jd" ? t.value : t.value.trim();
-  if (t.dataset.f === "jd" && j.jd.length - was >= PASTED) fillJobMeta(j.id, j.jd,
-    () => ({company:j.company, title:j.title}),
-    (f, v) => { j[f] = v; const card = $("k-jobs").querySelector('.job[data-id="' + j.id + '"]'); const el = card && card.querySelector('input[data-f="' + f + '"]'); if (el) el.value = v; saveBulk(); },
+  if (t.dataset.f === "jd" && inserted(was, j.jd) >= PASTED) fillJobMeta(j.id, j.jd,
+    () => ({company:j.company, title:j.title, auto:j.auto}),
+    (f, v) => { j[f] = v; setMeta(j, f, true); const card = $("k-jobs").querySelector('.job[data-id="' + j.id + '"]'); const el = card && card.querySelector('input[data-f="' + f + '"]'); if (el) el.value = v; saveBulk(); },
     kMetaHint(j.id));
   if (j.status === "error") { j.status = "idle"; j.err = ""; const card = t.closest(".job"); const chip = card && card.querySelector(".st"); if (chip) { chip.className = "st idle"; chip.textContent = ST.idle; } const w = card && card.querySelector(".note.warn"); if (w) w.remove(); }
   if (j.status === "done" && (t.dataset.f === "jd")) { j.status = "idle"; const card = t.closest(".job"); const chip = card && card.querySelector(".st"); if (chip) { chip.className = "st idle"; chip.textContent = "Edited \u00b7 create again to update"; } }
@@ -1810,8 +1832,8 @@ async function runBulk(){
             else throw e;
           }
         } else { j.quick = true; res = computeQuick({jd:j.jd, allowGaps:bulkAllowGaps}); }
-        if (!j.company && res.company) j.company = res.company;
-        if (!j.title && res.title) j.title = res.title;
+        if (!j.company && res.company) { j.company = res.company; setMeta(j, "company", true); }
+        if (!j.title && res.title) { j.title = res.title; setMeta(j, "title", true); }
         const {company, title, ...rest} = res;
         const v = versionFrom(Object.assign({}, rest, {company:j.company, title:j.title, link:j.link, jd:j.jd}));
         resumes = [v].concat(resumes).slice(0, 50);
