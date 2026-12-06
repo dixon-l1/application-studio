@@ -18,6 +18,7 @@ Job seekers rewrite the same resume dozens of times, and the bullets usually get
 
 - **Single resume.** Claude matches the job description to your bank and picks the strongest bullet for each role. Swap, reorder or remove bullets in a live one-page preview with a page-fit meter, then export a PDF. A local skill-and-keyword match works without AI.
 - **Bulk resumes.** Tailor resumes (and optionally cover letters) for five or more jobs at once and download them as a zip. Every job goes through Claude; if Claude is unavailable the button says so, and any job that fell back to quick match is marked.
+- **The whole bank as one resume.** The Bullet bank tab prints every bullet you have, grouped by role, as a PDF or as text - a reference copy of everything, not a tailored one.
 - **The company and role read themselves off the posting.** Paste a job description on either tab and both fields fill in - a local guess at once, then Claude's reading of the posting. Paste a new posting over an old one and they follow it. It never overwrites what you typed.
 - **An "Other" role for anything outside the four fields.** No industry expert and no borrowed vocabulary: it writes and reviews in the words your own resume already uses.
 - **Cover letters** written in your own voice, learned from letters you upload.

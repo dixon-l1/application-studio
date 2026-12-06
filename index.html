@@ -476,6 +476,13 @@ table.trk select,table.trk input[type=date]{width:auto;padding:5px 8px;font-size
         <div class="small muted">Each bullet proves one skill. Click to filter.</div>
         <div id="b-skills" class="cov"></div>
       </div>
+      <div class="card stack">
+        <div class="h">The whole bank as one resume</div>
+        <div class="small muted">Every bullet in the bank, grouped by role, however long that runs. It is a reference copy to keep or read back, not a resume to send: the filters above do not change it and nothing here is tailored to a job.</div>
+        <div class="small muted" id="b-xcount"></div>
+        <label class="row small"><input type="checkbox" id="b-xalts"> Include alternate versions</label>
+        <div class="row"><button class="btn sm" id="b-xpdf">Download PDF</button><button class="btn sm" id="b-xcopy">Copy as text</button></div>
+      </div>
       <div class="card stack"><div class="h">Tip</div><div class="small muted">Got a new win? Use Add new experience to turn rough notes into strong bullets. Every number you add makes a bullet stronger.</div></div>
     </aside>
     <div class="stack"><div class="card stack" id="m-card"></div><div class="card stack" id="x-card"></div><div class="blist" id="b-list"></div></div>
@@ -1371,6 +1378,7 @@ function renderBank(){
     h += "</div>";
   }
   $("b-list").innerHTML = h || '<div class="muted">No bullets match.</div>';
+  renderBankExport();
 }
 function bulletCard(b, list){
   const altSiblings = b.alt ? bank.filter(x => x.alt === b.alt && x.id !== b.id).map(x => x.id) : [];
@@ -1470,8 +1478,8 @@ async function copyText(t, btn){
   try { await navigator.clipboard.writeText(t); flash(btn, "Copied"); } catch (e) { flash(btn, "Copy blocked: select and copy"); }
 }
 function flash(btn, t){ if (!btn) return; const o = btn.textContent; btn.textContent = t; setTimeout(() => { btn.textContent = o; }, 1400); }
-function resumeText(){
-  const m = resumeModel();
+function resumeText(w){
+  const m = resumeModel(w);
   const secsT = (PROFILE.sections || []).filter(x => x.text);
   const textSection = {
     experience: () => m.roles.length ? "\nPROFESSIONAL EXPERIENCE\n" + m.roles.map(r => "\n" + r.company + (r.desc ? " (" + r.desc + ")" : "") + " | " + r.loc + "\n" + r.title + " | " + r.dates + "\n" + r.bullets.map(b => "• " + b).join("\n") + "\n").join("") : "",
@@ -1483,6 +1491,39 @@ function resumeText(){
   return s;
 }
 
+// The whole bank as one resume: a reference copy, not a tailored one, so it carries no
+// positioning line and no filter from the bank view. Alternate versions of one achievement are
+// left out unless asked for, because two phrasings of the same win read as a mistake on a page.
+function bankWork(withAlts){
+  const picks = {}, seen = new Set();
+  for (const r of ROLES) {
+    const ids = [];
+    for (const b of bank) {
+      if (b.role !== r.id) continue;
+      if (b.alt && !withAlts) { if (seen.has(b.alt)) continue; seen.add(b.alt); }
+      ids.push(b.id);
+    }
+    if (ids.length) picks[r.id] = ids;
+  }
+  return Object.assign(freshWork(), {picks});
+}
+const bankAlts = () => { const el = $("b-xalts"); return !!(el && el.checked); };
+function renderBankExport(){
+  const el = $("b-xcount"); if (!el) return;
+  const w = bankWork(bankAlts()), roles = Object.keys(w.picks).length;
+  const n = Object.values(w.picks).reduce((t, ids) => t + ids.length, 0);
+  const left = bank.length - n;
+  el.textContent = n ? n + " bullet" + (n === 1 ? "" : "s") + " across " + roles + " role" + (roles === 1 ? "" : "s") +
+    (left ? ", with " + left + " alternate version" + (left === 1 ? "" : "s") + " left out" : "") + "." : "The bank is empty.";
+}
+async function downloadBankPDF(btn){
+  const J = window.jspdf && window.jspdf.jsPDF;
+  if (!J || !downloads) { flash(btn, "PDF unavailable here"); return; }
+  const w = bankWork(bankAlts());
+  if (!Object.keys(w.picks).length) { flash(btn, "The bank is empty"); return; }
+  try { await downloads.save({filename:PROFILE.name + " Resume - whole bank.pdf", data:buildPDF(w).output("blob")}); flash(btn, "Downloaded"); }
+  catch (e) { if (e && e.code !== "declined") flash(btn, "Download didn't work"); }
+}
 async function downloadPDF(btn){
   const J = window.jspdf && window.jspdf.jsPDF;
   if (!J || !downloads) { flash(btn, "PDF unavailable here"); return; }
@@ -1676,6 +1717,9 @@ $("m-card").addEventListener("click", async e => {
 $("m-card").addEventListener("input", e => { const t = e.target.closest('[data-mem="text"]'); if (!t) return; jdMemory = setProposal(t.dataset.id, {text:t.value}); });
 
 /* bank events */
+$("b-xalts").addEventListener("change", renderBankExport);
+$("b-xpdf").addEventListener("click", e => downloadBankPDF(e.currentTarget));
+$("b-xcopy").addEventListener("click", e => copyText(resumeText(bankWork(bankAlts())), e.currentTarget));
 $("b-q").addEventListener("input", e => { bankFilter.q = e.target.value; renderBank(); });
 $("b-role").addEventListener("change", e => { bankFilter.role = e.target.value; renderBank(); });
 $("b-needs").addEventListener("change", e => { bankFilter.needs = e.target.checked; renderBank(); });
